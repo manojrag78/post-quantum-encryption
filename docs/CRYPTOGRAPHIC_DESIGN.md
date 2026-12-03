@@ -4,11 +4,11 @@
 
 | Algorithm Family | NIST Standard | Parameter Sets | Status |
 | --- | --- | --- | --- |
-| **ML-KEM** | FIPS 203 | ML-KEM-512, ML-KEM-768, ML-KEM-1024 | Planned (Milestone 3) |
-| **ML-DSA** | FIPS 204 | ML-DSA-44, ML-DSA-65, ML-DSA-87 | Planned (Milestone 4) |
-| **SLH-DSA** | FIPS 205 | SHA2-{128s,128f,192s,192f,256s,256f}, SHAKE-{128s,128f,192s,192f,256s,256f} | Planned (Milestone 5) |
-| **FN-DSA (Falcon)** | Draft FIPS 206 (Pending) | FN-DSA-512, FN-DSA-1024 | Experimental / Disabled by default (Milestone 11) |
-| **HQC** | NIST Round 4 Selected (Draft Pending) | HQC-128, HQC-192, HQC-256 | Experimental / Disabled by default (Milestone 11) |
+| **ML-KEM** | FIPS 203 | ML-KEM-512, ML-KEM-768, ML-KEM-1024 | Implemented (KAT-verified) |
+| **ML-DSA** | FIPS 204 | ML-DSA-44, ML-DSA-65, ML-DSA-87 | Implemented (KAT-verified) |
+| **SLH-DSA** | FIPS 205 | SHA2-{128s,128f,192s,192f,256s,256f}, SHAKE-{128s,128f,192s,192f,256s,256f} | Implemented (KAT-verified) |
+| **FN-DSA (Falcon)** | Draft FIPS 206 (Pending) | FN-DSA-512, FN-DSA-1024 | Implemented (Experimental / Disabled by default) |
+| **HQC** | NIST Round 4 Selected (Draft Pending) | HQC-128, HQC-192, HQC-256 | Implemented (Experimental / Disabled by default) |
 
 ## 2. Cryptographic Dependency Analysis
 

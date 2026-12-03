@@ -75,10 +75,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install maturin
       - name: Build and test Python extension
         working-directory: bindings/python
         run: |
+          python -m venv .venv
+          source .venv/bin/activate
+          pip install maturin
           maturin develop --release
           python -c "import quantumshield_pqc as q; pk, sk = q.ml_kem_generate_keypair('ML-KEM-768'); ct, ss1 = q.ml_kem_encapsulate(pk, 'ML-KEM-768'); ss2 = q.ml_kem_decapsulate(sk, ct, 'ML-KEM-768'); assert ss1 == ss2; spk, ssk = q.ml_dsa_generate_keypair('ML-DSA-65'); sig = q.ml_dsa_sign(ssk, b'hello pqc', algorithm='ML-DSA-65'); assert q.ml_dsa_verify(spk, b'hello pqc', sig, algorithm='ML-DSA-65'); enc = q.encrypt(b'secret payload', pk); dec = q.decrypt(enc, sk); assert dec['plaintext'] == b'secret payload'; assert len(q.sha256(b'abc')) == 32; print('Python bindings tests passed!')"
 

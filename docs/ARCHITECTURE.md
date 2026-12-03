@@ -56,11 +56,11 @@ quantumshield-pqc/
 │   └── quantumshield-pqc-hqc-experimental/    # Experimental HQC (disabled by default)
 ├── bindings/
 │   ├── node/                                  # NAPI-RS Node.js & Bun native bridge
-│   └── python/                                # PyO3 Python native bridge
-├── packages/
-│   ├── javascript/                  # @quantumshield/pqc ESM/JS entrypoints & native loader
-│   ├── typescript/                  # TypeScript types, wrappers & subpath exports
-│   └── bun/                         # Bun compatibility layer & verification harness
+│   ├── python/                                # PyO3 Python native bridge
+│   ├── go/                                    # Go cgo wrapper & C-ABI FFI bridge (bindings/go/ffi)
+│   ├── javascript/                            # @quantumshield/pqc ESM/JS entrypoints & native loader
+│   ├── typescript/                            # TypeScript types, wrappers & subpath exports
+│   └── bun/                                   # Bun compatibility layer & verification harness
 ├── tests/
 │   ├── kat/                         # Official NIST ACVP / KAT vectors
 │   ├── interoperability/            # Cross-implementation tests
@@ -84,7 +84,7 @@ quantumshield-pqc/
 
 ## 4. Cargo Workspace & Feature Architecture
 
-Every algorithm family lives in its own crate and is gated in `crates/quantumshield-pqc/Cargo.toml` and `crates/quantumshield-pqc-node/Cargo.toml`:
+Every algorithm family lives in its own crate and is gated in `crates/quantumshield-pqc/Cargo.toml` and `bindings/node/Cargo.toml`:
 
 ```toml
 [features]
