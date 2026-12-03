@@ -100,11 +100,13 @@ mod py_ml_kem {
     ) -> PyResult<Bound<'py, PyBytes>> {
         match algorithm {
             "ML-KEM-512" => {
-                let sk = ml_kem::SecretKey::<MlKem512>::from_bytes(private_key).map_err(to_py_err)?;
+                let sk =
+                    ml_kem::SecretKey::<MlKem512>::from_bytes(private_key).map_err(to_py_err)?;
                 Ok(PyBytes::new(py, &sk.public_key().to_bytes()))
             }
             "ML-KEM-768" => {
-                let sk = ml_kem::SecretKey::<MlKem768>::from_bytes(private_key).map_err(to_py_err)?;
+                let sk =
+                    ml_kem::SecretKey::<MlKem768>::from_bytes(private_key).map_err(to_py_err)?;
                 Ok(PyBytes::new(py, &sk.public_key().to_bytes()))
             }
             "ML-KEM-1024" => {
@@ -127,7 +129,8 @@ mod py_ml_kem {
     ) -> PyResult<(Bound<'py, PyBytes>, Bound<'py, PyBytes>)> {
         match algorithm {
             "ML-KEM-512" => {
-                let pk = ml_kem::PublicKey::<MlKem512>::from_bytes(public_key).map_err(to_py_err)?;
+                let pk =
+                    ml_kem::PublicKey::<MlKem512>::from_bytes(public_key).map_err(to_py_err)?;
                 let (ct, ss) = ml_kem::encapsulate(&pk).map_err(to_py_err)?;
                 Ok((
                     PyBytes::new(py, &ct.to_bytes()),
@@ -135,7 +138,8 @@ mod py_ml_kem {
                 ))
             }
             "ML-KEM-768" => {
-                let pk = ml_kem::PublicKey::<MlKem768>::from_bytes(public_key).map_err(to_py_err)?;
+                let pk =
+                    ml_kem::PublicKey::<MlKem768>::from_bytes(public_key).map_err(to_py_err)?;
                 let (ct, ss) = ml_kem::encapsulate(&pk).map_err(to_py_err)?;
                 Ok((
                     PyBytes::new(py, &ct.to_bytes()),
@@ -167,14 +171,16 @@ mod py_ml_kem {
     ) -> PyResult<Bound<'py, PyBytes>> {
         match algorithm {
             "ML-KEM-512" => {
-                let sk = ml_kem::SecretKey::<MlKem512>::from_bytes(private_key).map_err(to_py_err)?;
+                let sk =
+                    ml_kem::SecretKey::<MlKem512>::from_bytes(private_key).map_err(to_py_err)?;
                 let ct =
                     ml_kem::Ciphertext::<MlKem512>::from_bytes(ciphertext).map_err(to_py_err)?;
                 let ss = ml_kem::decapsulate(&sk, &ct).map_err(to_py_err)?;
                 Ok(PyBytes::new(py, ss.expose_secret()))
             }
             "ML-KEM-768" => {
-                let sk = ml_kem::SecretKey::<MlKem768>::from_bytes(private_key).map_err(to_py_err)?;
+                let sk =
+                    ml_kem::SecretKey::<MlKem768>::from_bytes(private_key).map_err(to_py_err)?;
                 let ct =
                     ml_kem::Ciphertext::<MlKem768>::from_bytes(ciphertext).map_err(to_py_err)?;
                 let ss = ml_kem::decapsulate(&sk, &ct).map_err(to_py_err)?;
@@ -248,17 +254,20 @@ mod py_ml_dsa {
         let ctx = context.unwrap_or(&[]);
         match algorithm {
             "ML-DSA-44" => {
-                let sk = ml_dsa::SecretKey::<MlDsa44>::from_bytes(private_key).map_err(to_py_err)?;
+                let sk =
+                    ml_dsa::SecretKey::<MlDsa44>::from_bytes(private_key).map_err(to_py_err)?;
                 let sig = ml_dsa::sign_with_context(&sk, message, ctx).map_err(to_py_err)?;
                 Ok(PyBytes::new(py, &sig.to_bytes()))
             }
             "ML-DSA-65" => {
-                let sk = ml_dsa::SecretKey::<MlDsa65>::from_bytes(private_key).map_err(to_py_err)?;
+                let sk =
+                    ml_dsa::SecretKey::<MlDsa65>::from_bytes(private_key).map_err(to_py_err)?;
                 let sig = ml_dsa::sign_with_context(&sk, message, ctx).map_err(to_py_err)?;
                 Ok(PyBytes::new(py, &sig.to_bytes()))
             }
             "ML-DSA-87" => {
-                let sk = ml_dsa::SecretKey::<MlDsa87>::from_bytes(private_key).map_err(to_py_err)?;
+                let sk =
+                    ml_dsa::SecretKey::<MlDsa87>::from_bytes(private_key).map_err(to_py_err)?;
                 let sig = ml_dsa::sign_with_context(&sk, message, ctx).map_err(to_py_err)?;
                 Ok(PyBytes::new(py, &sig.to_bytes()))
             }
@@ -396,8 +405,7 @@ mod py_hybrid {
     ) -> PyResult<Bound<'py, PyDict>> {
         let kem = parse_kem(algorithm)?;
         let sk = RecipientSecretKey::from_bytes(kem, recipient_private_key).map_err(to_py_err)?;
-        let (pt, meta) =
-            hybrid::decrypt(&sk, ciphertext, aad.unwrap_or(&[])).map_err(to_py_err)?;
+        let (pt, meta) = hybrid::decrypt(&sk, ciphertext, aad.unwrap_or(&[])).map_err(to_py_err)?;
 
         let dict = PyDict::new(py);
         dict.set_item("plaintext", PyBytes::new(py, pt.expose_secret()))?;
@@ -419,7 +427,10 @@ mod py_symmetric {
     use pyo3::prelude::*;
 
     #[cfg(any(feature = "aes-gcm", feature = "chacha20-poly1305"))]
-    fn parse_key_nonce<'a>(key: &'a [u8], nonce: &'a [u8]) -> PyResult<(&'a [u8; 32], &'a [u8; 12])> {
+    fn parse_key_nonce<'a>(
+        key: &'a [u8],
+        nonce: &'a [u8],
+    ) -> PyResult<(&'a [u8; 32], &'a [u8; 12])> {
         let k: &[u8; 32] = key
             .try_into()
             .map_err(|_| pyo3::exceptions::PyValueError::new_err("key must be 32 bytes"))?;
@@ -488,9 +499,8 @@ mod py_symmetric {
         aad: Option<&[u8]>,
     ) -> PyResult<Bound<'py, PyBytes>> {
         let (k, n) = parse_key_nonce(key, nonce)?;
-        let out =
-            symmetric::chacha20_poly1305_impl::decrypt(k, n, ciphertext, aad.unwrap_or(&[]))
-                .map_err(to_py_err)?;
+        let out = symmetric::chacha20_poly1305_impl::decrypt(k, n, ciphertext, aad.unwrap_or(&[]))
+            .map_err(to_py_err)?;
         Ok(PyBytes::new(py, out.expose_secret()))
     }
 }
@@ -523,8 +533,8 @@ mod py_hash {
         salt: Option<&[u8]>,
         info: Option<&[u8]>,
     ) -> PyResult<Bound<'py, PyBytes>> {
-        let okm = hash::hkdf_sha256(salt, ikm, info.unwrap_or(&[]), output_len)
-            .map_err(to_py_err)?;
+        let okm =
+            hash::hkdf_sha256(salt, ikm, info.unwrap_or(&[]), output_len).map_err(to_py_err)?;
         Ok(PyBytes::new(py, okm.expose_secret()))
     }
 
@@ -591,8 +601,14 @@ fn quantumshield_pqc(m: &Bound<'_, PyModule>) -> PyResult<()> {
 
     #[cfg(feature = "chacha20-poly1305")]
     {
-        m.add_function(wrap_pyfunction!(py_symmetric::chacha20_poly1305_encrypt, m)?)?;
-        m.add_function(wrap_pyfunction!(py_symmetric::chacha20_poly1305_decrypt, m)?)?;
+        m.add_function(wrap_pyfunction!(
+            py_symmetric::chacha20_poly1305_encrypt,
+            m
+        )?)?;
+        m.add_function(wrap_pyfunction!(
+            py_symmetric::chacha20_poly1305_decrypt,
+            m
+        )?)?;
     }
 
     #[cfg(feature = "sha2")]
