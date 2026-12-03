@@ -4,13 +4,49 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without 'v' prefix (leave empty to use package.json version)"
+        required: false
+        type: string
 
 permissions:
   contents: write
   id-token: write
 
 jobs:
+  prepare:
+    name: Prepare Release Tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VER="${{ inputs.version }}"
+            if [ -z "$VER" ]; then
+              VER=$(node -p "require('./package.json').version")
+            fi
+            TAG="v${VER#v}"
+            if ! git rev-parse "$TAG" >/dev/null 2>&1; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git tag "$TAG"
+              git push origin "$TAG"
+            fi
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
   build-native:
+    needs: prepare
     name: Build Native (${{ matrix.target }})
     strategy:
       fail-fast: false
@@ -46,7 +82,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      - name: Install ARM64 Linux cross-linker
+        if: matrix.target == 'aarch64-unknown-linux-gnu'
+        run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu
       - run: cargo build -p quantumshield-pqc-node --release --target ${{ matrix.target }}
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
       - name: Package artifact
         shell: bash
         run: |
@@ -58,7 +99,7 @@ jobs:
           path: artifacts/*
 
   publish:
-    needs: build-native
+    needs: [prepare, build-native]
     runs-on: ubuntu-latest
     environment: release
     steps:
@@ -77,6 +118,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
           files: native-artifacts/*
       - name: Publish to npm (provenance)
         run: npm publish --provenance --access public
