@@ -1,0 +1,45 @@
+[package]
+name = "quantumshield-pqc-python"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "PyO3 native Python bindings for QuantumShield Post-Quantum Cryptography SDK."
+
+[lib]
+name = "quantumshield_pqc"
+crate-type = ["cdylib"]
+
+[features]
+default = ["full"]
+ml-kem = ["quantumshield-pqc/ml-kem"]
+ml-dsa = ["quantumshield-pqc/ml-dsa"]
+slh-dsa = ["quantumshield-pqc/slh-dsa"]
+aes-gcm = ["quantumshield-pqc/aes-gcm"]
+chacha20-poly1305 = ["quantumshield-pqc/chacha20-poly1305"]
+sha3 = ["quantumshield-pqc/sha3"]
+sha2 = ["quantumshield-pqc/sha2"]
+hybrid = ["quantumshield-pqc/hybrid"]
+full = [
+    "ml-kem",
+    "ml-dsa",
+    "slh-dsa",
+    "aes-gcm",
+    "chacha20-poly1305",
+    "sha3",
+    "sha2",
+    "hybrid",
+]
+
+[dependencies]
+quantumshield-pqc = { path = "../../crates/quantumshield-pqc", default-features = false }
+pyo3 = { version = "0.23", features = ["extension-module", "abi3-py39", "generate-import-lib"] }
+
+[lints.rust]
+unsafe_code = "allow"
+missing_docs = "warn"
+
+[lints.clippy]
+all = "warn"
+pedantic = "warn"

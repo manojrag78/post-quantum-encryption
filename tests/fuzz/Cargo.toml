@@ -1,0 +1,27 @@
+[package]
+name = "quantumshield-pqc-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+quantumshield-pqc = { path = "../../crates/quantumshield-pqc", features = ["full"] }
+
+[[bin]]
+name = "fuzz_hybrid_decrypt"
+path = "fuzz_targets/fuzz_hybrid_decrypt.rs"
+doc = false
+
+[[bin]]
+name = "fuzz_ml_kem_deser"
+path = "fuzz_targets/fuzz_ml_kem_deser.rs"
+doc = false
+
+[[bin]]
+name = "fuzz_ml_dsa_deser"
+path = "fuzz_targets/fuzz_ml_dsa_deser.rs"
+doc = false

@@ -1,0 +1,14 @@
+[package]
+name = "quantumshield-pqc-kem"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Key Encapsulation Mechanism (KEM) traits and shared types for QuantumShield."
+
+[dependencies]
+quantumshield-pqc-core = { path = "../quantumshield-pqc-core" }
+
+[lints]
+workspace = true

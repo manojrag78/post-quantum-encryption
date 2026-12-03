@@ -1,0 +1,57 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/quantumshield-pqc",
+    "crates/quantumshield-pqc-core",
+    "crates/quantumshield-pqc-kem",
+    "crates/quantumshield-pqc-signatures",
+    "crates/quantumshield-pqc-symmetric",
+    "crates/quantumshield-pqc-hash",
+    "crates/quantumshield-pqc-ml-kem",
+    "crates/quantumshield-pqc-ml-dsa",
+    "crates/quantumshield-pqc-slh-dsa",
+    "crates/quantumshield-pqc-fn-dsa-experimental",
+    "crates/quantumshield-pqc-hqc-experimental",
+    "bindings/node",
+    "bindings/python",
+    "bindings/go/ffi",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.81"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/QuantumShield/pqc"
+authors = ["QuantumShield Security Engineering"]
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+pedantic = "warn"
+
+[workspace.dependencies]
+zeroize = { version = "1.8", features = ["derive"] }
+subtle = "2.6"
+rand_core = { version = "0.6", features = ["getrandom"] }
+getrandom = "0.2"
+sha2 = "0.10"
+sha3 = "0.10"
+hkdf = "0.12"
+aes-gcm = "0.10"
+chacha20poly1305 = "0.10"
+ml-kem = { version = "0.3", features = ["getrandom", "zeroize"] }
+ml-dsa = { version = "0.1", features = ["zeroize"] }
+slh-dsa = { version = "0.2.0-rc.5", features = ["zeroize"] }
+fn-dsa = "0.4"
+hqc-kem = "0.1.0-rc.0"
+hex = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+napi = { version = "3", features = ["napi8", "async"] }
+napi-derive = "3"
+napi-build = "2"
+

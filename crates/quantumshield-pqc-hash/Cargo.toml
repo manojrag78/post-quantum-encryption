@@ -1,0 +1,26 @@
+[package]
+name = "quantumshield-pqc-hash"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Cryptographic hash functions, XOFs, and HKDF for QuantumShield."
+
+[features]
+default = []
+sha2 = ["dep:sha2", "dep:hkdf"]
+sha3 = ["dep:sha3"]
+
+[dependencies]
+quantumshield-pqc-core = { path = "../quantumshield-pqc-core" }
+zeroize = { workspace = true }
+sha2 = { workspace = true, optional = true }
+sha3 = { workspace = true, optional = true }
+hkdf = { workspace = true, optional = true }
+
+[dev-dependencies]
+hex = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,18 @@
+[package]
+name = "quantumshield-pqc-hqc-experimental"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "EXPERIMENTAL: HQC (NIST Round 4 selected, draft pending, disabled by default) for QuantumShield."
+
+[dependencies]
+quantumshield-pqc-core = { path = "../quantumshield-pqc-core" }
+quantumshield-pqc-kem = { path = "../quantumshield-pqc-kem" }
+hqc-kem = { workspace = true }
+rand = "0.10"
+zeroize = { workspace = true }
+
+[lints]
+workspace = true

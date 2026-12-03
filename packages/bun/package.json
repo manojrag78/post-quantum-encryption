@@ -1,0 +1,7 @@
+{
+  "name": "@quantumshield/pqc-bun",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Bun compatibility layer and verification suite for @quantumshield/pqc."
+}

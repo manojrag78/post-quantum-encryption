@@ -1,0 +1,38 @@
+[package]
+name = "quantumshield-pqc-ffi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "C-ABI static/shared library bridge for QuantumShield (used by Go cgo and C/C++)."
+
+[lib]
+name = "quantumshield_pqc_ffi"
+crate-type = ["cdylib", "staticlib"]
+
+[features]
+default = ["full"]
+ml-kem = ["quantumshield-pqc/ml-kem"]
+ml-dsa = ["quantumshield-pqc/ml-dsa"]
+aes-gcm = ["quantumshield-pqc/aes-gcm"]
+sha2 = ["quantumshield-pqc/sha2"]
+hybrid = ["quantumshield-pqc/hybrid"]
+full = [
+    "ml-kem",
+    "ml-dsa",
+    "aes-gcm",
+    "sha2",
+    "hybrid",
+]
+
+[dependencies]
+quantumshield-pqc = { path = "../../../crates/quantumshield-pqc", default-features = false }
+
+[lints.rust]
+unsafe_code = "allow"
+missing_docs = "warn"
+
+[lints.clippy]
+all = "warn"
+pedantic = "warn"

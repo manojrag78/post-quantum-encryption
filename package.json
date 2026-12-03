@@ -1,0 +1,61 @@
+{
+  "name": "@quantumshield/pqc",
+  "version": "0.1.0",
+  "description": "High-performance, modular, Rust-powered Post-Quantum Cryptography SDK for Node.js, TypeScript, JavaScript, and Bun.",
+  "type": "module",
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/QuantumShield/pqc.git"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "files": [
+    "packages/javascript/dist/**",
+    "packages/javascript/*.node",
+    "packages/typescript/dist/**",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CHANGELOG.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./packages/typescript/dist/index.d.mts",
+      "import": "./packages/javascript/dist/index.mjs"
+    },
+    "./ml-kem": {
+      "types": "./packages/typescript/dist/ml-kem.d.mts",
+      "import": "./packages/javascript/dist/ml-kem.mjs"
+    },
+    "./ml-dsa": {
+      "types": "./packages/typescript/dist/ml-dsa.d.mts",
+      "import": "./packages/javascript/dist/ml-dsa.mjs"
+    },
+    "./slh-dsa": {
+      "types": "./packages/typescript/dist/slh-dsa.d.mts",
+      "import": "./packages/javascript/dist/slh-dsa.mjs"
+    },
+    "./encryption": {
+      "types": "./packages/typescript/dist/encryption.d.mts",
+      "import": "./packages/javascript/dist/encryption.mjs"
+    },
+    "./hash": {
+      "types": "./packages/typescript/dist/hash.d.mts",
+      "import": "./packages/javascript/dist/hash.mjs"
+    },
+    "./symmetric": {
+      "types": "./packages/typescript/dist/symmetric.d.mts",
+      "import": "./packages/javascript/dist/symmetric.mjs"
+    }
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test:rust": "cargo test --workspace --all-features --release",
+    "test:node": "node tests/cross-runtime/run.mjs",
+    "test:bun": "bun tests/cross-runtime/run.mjs"
+  }
+}

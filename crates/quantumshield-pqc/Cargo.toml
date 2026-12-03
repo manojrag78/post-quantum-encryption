@@ -1,0 +1,61 @@
+[package]
+name = "quantumshield-pqc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "QuantumShield — Modular, Rust-powered Post-Quantum Cryptography SDK."
+
+[features]
+default = []
+
+ml-kem = ["dep:quantumshield-pqc-ml-kem", "dep:quantumshield-pqc-kem"]
+ml-dsa = ["dep:quantumshield-pqc-ml-dsa", "dep:quantumshield-pqc-signatures"]
+slh-dsa = ["dep:quantumshield-pqc-slh-dsa", "dep:quantumshield-pqc-signatures"]
+
+aes-gcm = ["dep:quantumshield-pqc-symmetric", "quantumshield-pqc-symmetric/aes-gcm"]
+chacha20-poly1305 = ["dep:quantumshield-pqc-symmetric", "quantumshield-pqc-symmetric/chacha20-poly1305"]
+
+sha3 = ["dep:quantumshield-pqc-hash", "quantumshield-pqc-hash/sha3"]
+sha2 = ["dep:quantumshield-pqc-hash", "quantumshield-pqc-hash/sha2"]
+
+experimental-fn-dsa = ["dep:quantumshield-pqc-fn-dsa-experimental", "dep:quantumshield-pqc-signatures"]
+experimental-hqc = ["dep:quantumshield-pqc-hqc-experimental", "dep:quantumshield-pqc-kem"]
+
+hybrid = [
+    "ml-kem",
+    "sha2",
+    "aes-gcm",
+    "chacha20-poly1305",
+]
+
+full = [
+    "ml-kem",
+    "ml-dsa",
+    "slh-dsa",
+    "aes-gcm",
+    "chacha20-poly1305",
+    "sha3",
+    "sha2",
+    "hybrid",
+]
+
+[dependencies]
+quantumshield-pqc-core = { path = "../quantumshield-pqc-core" }
+quantumshield-pqc-kem = { path = "../quantumshield-pqc-kem", optional = true }
+quantumshield-pqc-signatures = { path = "../quantumshield-pqc-signatures", optional = true }
+quantumshield-pqc-symmetric = { path = "../quantumshield-pqc-symmetric", optional = true }
+quantumshield-pqc-hash = { path = "../quantumshield-pqc-hash", optional = true }
+quantumshield-pqc-ml-kem = { path = "../quantumshield-pqc-ml-kem", optional = true }
+quantumshield-pqc-ml-dsa = { path = "../quantumshield-pqc-ml-dsa", optional = true }
+quantumshield-pqc-slh-dsa = { path = "../quantumshield-pqc-slh-dsa", optional = true }
+quantumshield-pqc-fn-dsa-experimental = { path = "../quantumshield-pqc-fn-dsa-experimental", optional = true }
+quantumshield-pqc-hqc-experimental = { path = "../quantumshield-pqc-hqc-experimental", optional = true }
+
+[lints]
+workspace = true
+
+[[bench]]
+name = "pqc_bench"
+harness = false

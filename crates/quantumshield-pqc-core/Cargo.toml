@@ -1,0 +1,17 @@
+[package]
+name = "quantumshield-pqc-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Core error types, traits, and validation primitives for QuantumShield."
+
+[dependencies]
+zeroize = { workspace = true }
+subtle = { workspace = true }
+rand_core = { workspace = true }
+getrandom = { workspace = true }
+
+[lints]
+workspace = true

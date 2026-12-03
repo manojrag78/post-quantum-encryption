@@ -1,0 +1,18 @@
+[package]
+name = "quantumshield-pqc-fn-dsa-experimental"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "EXPERIMENTAL: FN-DSA / Falcon (Draft FIPS 206, disabled by default) for QuantumShield."
+
+[dependencies]
+quantumshield-pqc-core = { path = "../quantumshield-pqc-core" }
+quantumshield-pqc-signatures = { path = "../quantumshield-pqc-signatures" }
+fn-dsa = { workspace = true }
+rand_core = { workspace = true }
+zeroize = { workspace = true }
+
+[lints]
+workspace = true

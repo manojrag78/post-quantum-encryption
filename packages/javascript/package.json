@@ -1,0 +1,7 @@
+{
+  "name": "@quantumshield/pqc-javascript",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "JavaScript ESM wrappers for @quantumshield/pqc native bindings."
+}

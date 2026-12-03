@@ -1,0 +1,83 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  build-native:
+    name: Build Native (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            triple: linux-x64-gnu
+            lib: libquantumshield_pqc_node.so
+          - os: ubuntu-latest
+            target: aarch64-unknown-linux-gnu
+            triple: linux-arm64-gnu
+            lib: libquantumshield_pqc_node.so
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            triple: darwin-x64
+            lib: libquantumshield_pqc_node.dylib
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            triple: darwin-arm64
+            lib: libquantumshield_pqc_node.dylib
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            triple: win32-x64-msvc
+            lib: quantumshield_pqc_node.dll
+          - os: windows-latest
+            target: aarch64-pc-windows-msvc
+            triple: win32-arm64-msvc
+            lib: quantumshield_pqc_node.dll
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo build -p quantumshield-pqc-node --release --target ${{ matrix.target }}
+      - name: Package artifact
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          cp "target/${{ matrix.target }}/release/${{ matrix.lib }}" "artifacts/quantumshield-pqc.${{ matrix.triple }}.node"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.triple }}
+          path: artifacts/*
+
+  publish:
+    needs: build-native
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: native-artifacts
+          merge-multiple: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: Stage native binaries into package
+        shell: bash
+        run: cp native-artifacts/*.node packages/javascript/
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: native-artifacts/*
+      - name: Publish to npm (provenance)
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

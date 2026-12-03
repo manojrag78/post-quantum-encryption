@@ -1,0 +1,7 @@
+{
+  "name": "@quantumshield/pqc-typescript",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TypeScript declarations and typed SDK wrappers for @quantumshield/pqc."
+}

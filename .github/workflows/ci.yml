@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  rust:
+    name: Rust Format, Clippy, Tests & Security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --workspace --all-features --release
+      - run: cargo check -p quantumshield-pqc --no-default-features
+      - run: cargo check -p quantumshield-pqc --no-default-features --features ml-kem
+      - run: cargo check -p quantumshield-pqc --no-default-features --features ml-dsa
+      - run: cargo check -p quantumshield-pqc --no-default-features --features slh-dsa
+      - run: cargo check -p quantumshield-pqc --no-default-features --features hybrid
+
+  audit:
+    name: Dependency & License Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
+  cross-runtime:
+    name: Node.js & Bun Cross-Runtime Tests (${{ matrix.os }})
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@v2
+      - run: cargo build -p quantumshield-pqc-node --release
+      - name: Stage native addon
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            cp target/release/quantumshield_pqc_node.dll packages/javascript/quantumshield-pqc.win32-x64-msvc.node
+          elif [ "$RUNNER_OS" = "macOS" ]; then
+            ARCH=$(uname -m)
+            TRIPLE=$([ "$ARCH" = "arm64" ] && echo "darwin-arm64" || echo "darwin-x64")
+            cp target/release/libquantumshield_pqc_node.dylib "packages/javascript/quantumshield-pqc.${TRIPLE}.node"
+          else
+            cp target/release/libquantumshield_pqc_node.so packages/javascript/quantumshield-pqc.linux-x64-gnu.node
+          fi
+      - run: node tests/cross-runtime/run.mjs
+      - run: bun tests/cross-runtime/run.mjs
