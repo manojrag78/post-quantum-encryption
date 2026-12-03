@@ -1,8 +1,8 @@
 # QuantumShield
 
-**QuantumShield** (`@quantumshield/pqc` / `quantumshield-pqc`) is a modular, Rust-powered Post-Quantum Cryptography SDK implementing NIST-standardized cryptographic algorithms (FIPS 203, FIPS 204, FIPS 205), with native bindings for JavaScript, TypeScript, Node.js, and Bun.
+**QuantumShield** (`@quantumshield/pqc` / `quantumshield-pqc`) is a modular, Rust-powered Post-Quantum Cryptography SDK implementing NIST-standardized cryptographic algorithms (FIPS 203, FIPS 204, FIPS 205) alongside `QSHD` hybrid encryption, hashing, and symmetric AEADs, with native bindings for JavaScript/TypeScript (Node.js & Bun), Python, and Go/C.
 
-> **Project Status**: Milestone 1 (Architecture & Workspace Foundation) — cryptographic implementations are currently being built milestone-by-milestone. Do not use in production until algorithms are marked implemented and verified against official NIST KAT vectors.
+> **Project Status (`v0.1.0`)**: Core FIPS 203/204/205 algorithms, `QSHD` hybrid encryption, and multi-language bindings are implemented and verified against NIST ACVP KAT vectors. Experimental algorithms (`FN-DSA`, `HQC`) are opt-in and disabled by default. Pending an independent third-party security audit before production use.
 
 ## Algorithm Matrix
 

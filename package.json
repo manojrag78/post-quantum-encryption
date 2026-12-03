@@ -12,9 +12,9 @@
     "node": ">=20.0.0"
   },
   "files": [
-    "packages/javascript/dist/**",
-    "packages/javascript/*.node",
-    "packages/typescript/dist/**",
+    "bindings/javascript/dist/**",
+    "bindings/javascript/*.node",
+    "bindings/typescript/dist/**",
     "README.md",
     "LICENSE",
     "SECURITY.md",
@@ -22,36 +22,38 @@
   ],
   "exports": {
     ".": {
-      "types": "./packages/typescript/dist/index.d.mts",
-      "import": "./packages/javascript/dist/index.mjs"
+      "types": "./bindings/typescript/dist/index.d.mts",
+      "import": "./bindings/javascript/dist/index.mjs"
     },
     "./ml-kem": {
-      "types": "./packages/typescript/dist/ml-kem.d.mts",
-      "import": "./packages/javascript/dist/ml-kem.mjs"
+      "types": "./bindings/typescript/dist/ml-kem.d.mts",
+      "import": "./bindings/javascript/dist/ml-kem.mjs"
     },
     "./ml-dsa": {
-      "types": "./packages/typescript/dist/ml-dsa.d.mts",
-      "import": "./packages/javascript/dist/ml-dsa.mjs"
+      "types": "./bindings/typescript/dist/ml-dsa.d.mts",
+      "import": "./bindings/javascript/dist/ml-dsa.mjs"
     },
     "./slh-dsa": {
-      "types": "./packages/typescript/dist/slh-dsa.d.mts",
-      "import": "./packages/javascript/dist/slh-dsa.mjs"
+      "types": "./bindings/typescript/dist/slh-dsa.d.mts",
+      "import": "./bindings/javascript/dist/slh-dsa.mjs"
     },
     "./encryption": {
-      "types": "./packages/typescript/dist/encryption.d.mts",
-      "import": "./packages/javascript/dist/encryption.mjs"
+      "types": "./bindings/typescript/dist/encryption.d.mts",
+      "import": "./bindings/javascript/dist/encryption.mjs"
     },
     "./hash": {
-      "types": "./packages/typescript/dist/hash.d.mts",
-      "import": "./packages/javascript/dist/hash.mjs"
+      "types": "./bindings/typescript/dist/hash.d.mts",
+      "import": "./bindings/javascript/dist/hash.mjs"
     },
     "./symmetric": {
-      "types": "./packages/typescript/dist/symmetric.d.mts",
-      "import": "./packages/javascript/dist/symmetric.mjs"
+      "types": "./bindings/typescript/dist/symmetric.d.mts",
+      "import": "./bindings/javascript/dist/symmetric.mjs"
     }
   },
   "workspaces": [
-    "packages/*"
+    "bindings/javascript",
+    "bindings/typescript",
+    "bindings/bun"
   ],
   "scripts": {
     "test:rust": "cargo test --workspace --all-features --release",

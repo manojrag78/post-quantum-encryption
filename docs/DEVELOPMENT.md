@@ -19,7 +19,7 @@ cargo test --workspace --all-features --release
 
 # Build the NAPI-RS native addon
 cargo build -p quantumshield-pqc-node --release
-Copy-Item target\release\quantumshield_pqc_node.dll packages\javascript\quantumshield-pqc.win32-x64-msvc.node -Force
+Copy-Item target\release\quantumshield_pqc_node.dll bindings\javascript\quantumshield-pqc.win32-x64-msvc.node -Force
 
 # Run cross-runtime tests on Node.js and Bun
 node tests/cross-runtime/run.mjs

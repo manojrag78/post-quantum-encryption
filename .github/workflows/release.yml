@@ -72,7 +72,7 @@ jobs:
           registry-url: "https://registry.npmjs.org"
       - name: Stage native binaries into package
         shell: bash
-        run: cp native-artifacts/*.node packages/javascript/
+        run: cp native-artifacts/*.node bindings/javascript/
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:

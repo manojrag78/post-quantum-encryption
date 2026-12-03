@@ -5,8 +5,8 @@
 # Node / JS / Bun
 node_modules/
 dist/
-!packages/javascript/dist/
-!packages/typescript/dist/
+!bindings/javascript/dist/
+!bindings/typescript/dist/
 *.node
 npm-debug.log*
 yarn-debug.log*

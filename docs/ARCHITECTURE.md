@@ -36,7 +36,7 @@ All cryptographic operations execute exclusively inside the Rust core. JavaScrip
 2. **Compile-Time Modularity**: Unused algorithms are excluded via Cargo features at compile time, reducing binary size and attack surface.
 3. **Strict Secret Isolation**: Secret keys are wrapped in zeroizing types (`Zeroize` / `ZeroizeOnDrop`), never serialized as plain strings, and never included in `Debug` or error outputs.
 4. **No Silent Fallbacks**: Algorithm identifiers are explicit and authenticated; mismatches or unsupported parameters fail fast with typed errors.
-5. **Runtime Parity**: Node.js and Bun share the same NAPI-RS native addon ABI (`Node-API`), with runtime-specific compatibility shims isolated to `packages/bun` if needed.
+5. **Runtime Parity**: Node.js and Bun share the same NAPI-RS native addon ABI (`Node-API`), with runtime-specific compatibility shims isolated to `bindings/bun` if needed.
 
 ## 3. Repository Structure
 
