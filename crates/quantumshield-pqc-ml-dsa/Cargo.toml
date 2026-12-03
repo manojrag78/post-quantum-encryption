@@ -8,8 +8,8 @@ repository.workspace = true
 description = "NIST FIPS 204 (ML-DSA-44, ML-DSA-65, ML-DSA-87) for QuantumShield."
 
 [dependencies]
-quantumshield-pqc-core = { path = "../quantumshield-pqc-core" }
-quantumshield-pqc-signatures = { path = "../quantumshield-pqc-signatures" }
+quantumshield-pqc-core = { version = "0.1.0", path = "../quantumshield-pqc-core" }
+quantumshield-pqc-signatures = { version = "0.1.0", path = "../quantumshield-pqc-signatures" }
 ml-dsa = { workspace = true }
 zeroize = { workspace = true }
 

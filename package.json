@@ -1,5 +1,5 @@
 {
-  "name": "@quantumshield/pqc",
+  "name": "quantumshield-crypto",
   "version": "0.1.0",
   "description": "High-performance, modular, Rust-powered Post-Quantum Cryptography SDK for Node.js, TypeScript, JavaScript, and Bun.",
   "type": "module",

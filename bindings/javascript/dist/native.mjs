@@ -37,7 +37,7 @@ export function loadNative() {
     }
   }
 
-  const pkgName = `@quantumshield/pqc-${triple}`;
+  const pkgName = `quantumshield-crypto-${triple}`;
   try {
     cachedAddon = require(pkgName);
     return cachedAddon;

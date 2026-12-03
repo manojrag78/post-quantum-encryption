@@ -10,7 +10,7 @@
 | **6. Hybrid Encryption** | KEM-based key establishment, HKDF, AES-256-GCM, ChaCha20-Poly1305, versioned envelope, chunked streaming | **Done** |
 | **7. Native Bindings** | NAPI-RS bindings (`quantumshield-pqc-node`), Node.js & Bun verification | **Done** |
 | **8. Runtime Support** | Node.js, JS, TS, Bun parity & cross-runtime test suite | **Done** |
-| **9. Modular Imports** | `@quantumshield/pqc/*` subpath exports, Cargo feature selection | **Done** |
+| **9. Modular Imports** | `quantumshield-crypto/*` subpath exports, Cargo feature selection | **Done** |
 | **10. Security Validation** | KATs, fuzzing (`cargo-fuzz`), side-channel review, `deny.toml` | **Done** |
 | **11. Experimental Algorithms** | Isolated opt-in FN-DSA & HQC modules (disabled by default) | **Done** |
 | **12. Production Release** | Documentation, examples, benchmarks, CI/CD, npm & crates.io release prep | **Done** |

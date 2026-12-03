@@ -1,5 +1,5 @@
-import { mlKem768 } from "@quantumshield/pqc/ml-kem";
-import { mlDsa65 } from "@quantumshield/pqc/ml-dsa";
+import { mlKem768 } from "quantumshield-crypto/ml-kem";
+import { mlDsa65 } from "quantumshield-crypto/ml-dsa";
 
 const kemKeys = await mlKem768.generateKeyPair();
 const { ciphertext, sharedSecret } = await mlKem768.encapsulate(kemKeys.publicKey);

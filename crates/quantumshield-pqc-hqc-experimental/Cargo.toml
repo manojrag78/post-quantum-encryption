@@ -8,8 +8,8 @@ repository.workspace = true
 description = "EXPERIMENTAL: HQC (NIST Round 4 selected, draft pending, disabled by default) for QuantumShield."
 
 [dependencies]
-quantumshield-pqc-core = { path = "../quantumshield-pqc-core" }
-quantumshield-pqc-kem = { path = "../quantumshield-pqc-kem" }
+quantumshield-pqc-core = { version = "0.1.0", path = "../quantumshield-pqc-core" }
+quantumshield-pqc-kem = { version = "0.1.0", path = "../quantumshield-pqc-kem" }
 hqc-kem = { workspace = true }
 rand = "0.10"
 zeroize = { workspace = true }

@@ -27,7 +27,7 @@ full = [
 ]
 
 [dependencies]
-quantumshield-pqc = { path = "../../../crates/quantumshield-pqc", default-features = false }
+quantumshield-pqc = { version = "0.1.0", path = "../../../crates/quantumshield-pqc", default-features = false }
 
 [lints.rust]
 unsafe_code = "allow"

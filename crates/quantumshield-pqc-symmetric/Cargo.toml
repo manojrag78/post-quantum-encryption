@@ -13,7 +13,7 @@ aes-gcm = ["dep:aes-gcm"]
 chacha20-poly1305 = ["dep:chacha20poly1305"]
 
 [dependencies]
-quantumshield-pqc-core = { path = "../quantumshield-pqc-core" }
+quantumshield-pqc-core = { version = "0.1.0", path = "../quantumshield-pqc-core" }
 zeroize = { workspace = true }
 aes-gcm = { workspace = true, optional = true }
 chacha20poly1305 = { workspace = true, optional = true }

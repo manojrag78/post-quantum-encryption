@@ -8,8 +8,8 @@ repository.workspace = true
 description = "EXPERIMENTAL: FN-DSA / Falcon (Draft FIPS 206, disabled by default) for QuantumShield."
 
 [dependencies]
-quantumshield-pqc-core = { path = "../quantumshield-pqc-core" }
-quantumshield-pqc-signatures = { path = "../quantumshield-pqc-signatures" }
+quantumshield-pqc-core = { version = "0.1.0", path = "../quantumshield-pqc-core" }
+quantumshield-pqc-signatures = { version = "0.1.0", path = "../quantumshield-pqc-signatures" }
 fn-dsa = { workspace = true }
 rand_core = { workspace = true }
 zeroize = { workspace = true }

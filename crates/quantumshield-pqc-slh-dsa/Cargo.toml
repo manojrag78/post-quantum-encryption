@@ -8,8 +8,8 @@ repository.workspace = true
 description = "NIST FIPS 205 (SLH-DSA all 12 parameter sets) for QuantumShield."
 
 [dependencies]
-quantumshield-pqc-core = { path = "../quantumshield-pqc-core" }
-quantumshield-pqc-signatures = { path = "../quantumshield-pqc-signatures" }
+quantumshield-pqc-core = { version = "0.1.0", path = "../quantumshield-pqc-core" }
+quantumshield-pqc-signatures = { version = "0.1.0", path = "../quantumshield-pqc-signatures" }
 slh-dsa = { workspace = true }
 zeroize = { workspace = true }
 

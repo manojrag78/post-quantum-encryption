@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mlKem512, mlKem768, mlKem1024 } from "@quantumshield/pqc/ml-kem";
-import { mlDsa44, mlDsa65, mlDsa87 } from "@quantumshield/pqc/ml-dsa";
-import { slhDsa } from "@quantumshield/pqc/slh-dsa";
-import { encrypt, decrypt } from "@quantumshield/pqc/encryption";
-import { sha2, sha3 } from "@quantumshield/pqc/hash";
-import { aesGcm, chacha20Poly1305 } from "@quantumshield/pqc/symmetric";
-import { zeroize } from "@quantumshield/pqc";
+import { mlKem512, mlKem768, mlKem1024 } from "quantumshield-crypto/ml-kem";
+import { mlDsa44, mlDsa65, mlDsa87 } from "quantumshield-crypto/ml-dsa";
+import { slhDsa } from "quantumshield-crypto/slh-dsa";
+import { encrypt, decrypt } from "quantumshield-crypto/encryption";
+import { sha2, sha3 } from "quantumshield-crypto/hash";
+import { aesGcm, chacha20Poly1305 } from "quantumshield-crypto/symmetric";
+import { zeroize } from "quantumshield-crypto";
 
 const runtime = typeof Bun !== "undefined" ? `Bun ${Bun.version}` : `Node.js ${process.version}`;
 console.log(`Running QuantumShield cross-runtime suite on ${runtime}...`);

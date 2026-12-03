@@ -8,7 +8,7 @@ repository.workspace = true
 description = "Digital signature traits and shared types for QuantumShield."
 
 [dependencies]
-quantumshield-pqc-core = { path = "../quantumshield-pqc-core" }
+quantumshield-pqc-core = { version = "0.1.0", path = "../quantumshield-pqc-core" }
 
 [lints]
 workspace = true

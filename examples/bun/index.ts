@@ -1,6 +1,6 @@
-import { mlKem768 } from "@quantumshield/pqc/ml-kem";
-import { mlDsa65 } from "@quantumshield/pqc/ml-dsa";
-import { encrypt, decrypt } from "@quantumshield/pqc/encryption";
+import { mlKem768 } from "quantumshield-crypto/ml-kem";
+import { mlDsa65 } from "quantumshield-crypto/ml-dsa";
+import { encrypt, decrypt } from "quantumshield-crypto/encryption";
 
 const keys = await mlKem768.generateKeyPair();
 const ciphertext = await encrypt({

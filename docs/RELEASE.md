@@ -2,7 +2,7 @@
 
 ## Versioning
 
-**QuantumShield** follows [Semantic Versioning](https://semver.org/). All workspace crates and `@quantumshield/pqc` npm packages share the same synchronized version.
+**QuantumShield** follows [Semantic Versioning](https://semver.org/). All workspace crates and `quantumshield-crypto` npm packages share the same synchronized version.
 
 ## Pre-Release Checklist
 
@@ -17,6 +17,6 @@
 
 Tagging `vX.Y.Z` triggers `.github/workflows/release.yml`, which:
 1. Builds native `.node` binaries for Linux (x64/ARM64), macOS (x64/ARM64), and Windows (x64/ARM64).
-2. Publishes `@quantumshield/pqc` to npm with `--provenance`.
+2. Publishes `quantumshield-crypto` to npm with `--provenance`.
 3. Publishes Rust crates to `crates.io` in topological dependency order.
 4. Creates a signed GitHub Release with attached native artifacts.

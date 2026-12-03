@@ -8,8 +8,8 @@ repository.workspace = true
 description = "NIST FIPS 203 (ML-KEM-512, ML-KEM-768, ML-KEM-1024) for QuantumShield."
 
 [dependencies]
-quantumshield-pqc-core = { path = "../quantumshield-pqc-core" }
-quantumshield-pqc-kem = { path = "../quantumshield-pqc-kem" }
+quantumshield-pqc-core = { version = "0.1.0", path = "../quantumshield-pqc-core" }
+quantumshield-pqc-kem = { version = "0.1.0", path = "../quantumshield-pqc-kem" }
 ml-kem = { workspace = true }
 zeroize = { workspace = true }
 

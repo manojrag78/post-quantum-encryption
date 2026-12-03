@@ -1,8 +1,8 @@
 import { performance } from "node:perf_hooks";
-import { mlKem768 } from "@quantumshield/pqc/ml-kem";
-import { mlDsa65 } from "@quantumshield/pqc/ml-dsa";
-import { slhDsa } from "@quantumshield/pqc/slh-dsa";
-import { encrypt, decrypt } from "@quantumshield/pqc/encryption";
+import { mlKem768 } from "quantumshield-crypto/ml-kem";
+import { mlDsa65 } from "quantumshield-crypto/ml-dsa";
+import { slhDsa } from "quantumshield-crypto/slh-dsa";
+import { encrypt, decrypt } from "quantumshield-crypto/encryption";
 
 const runtime = typeof Bun !== "undefined" ? `Bun ${Bun.version}` : `Node.js ${process.version}`;
 

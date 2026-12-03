@@ -42,16 +42,16 @@ full = [
 ]
 
 [dependencies]
-quantumshield-pqc-core = { path = "../quantumshield-pqc-core" }
-quantumshield-pqc-kem = { path = "../quantumshield-pqc-kem", optional = true }
-quantumshield-pqc-signatures = { path = "../quantumshield-pqc-signatures", optional = true }
-quantumshield-pqc-symmetric = { path = "../quantumshield-pqc-symmetric", optional = true }
-quantumshield-pqc-hash = { path = "../quantumshield-pqc-hash", optional = true }
-quantumshield-pqc-ml-kem = { path = "../quantumshield-pqc-ml-kem", optional = true }
-quantumshield-pqc-ml-dsa = { path = "../quantumshield-pqc-ml-dsa", optional = true }
-quantumshield-pqc-slh-dsa = { path = "../quantumshield-pqc-slh-dsa", optional = true }
-quantumshield-pqc-fn-dsa-experimental = { path = "../quantumshield-pqc-fn-dsa-experimental", optional = true }
-quantumshield-pqc-hqc-experimental = { path = "../quantumshield-pqc-hqc-experimental", optional = true }
+quantumshield-pqc-core = { version = "0.1.0", path = "../quantumshield-pqc-core" }
+quantumshield-pqc-kem = { version = "0.1.0", path = "../quantumshield-pqc-kem", optional = true }
+quantumshield-pqc-signatures = { version = "0.1.0", path = "../quantumshield-pqc-signatures", optional = true }
+quantumshield-pqc-symmetric = { version = "0.1.0", path = "../quantumshield-pqc-symmetric", optional = true }
+quantumshield-pqc-hash = { version = "0.1.0", path = "../quantumshield-pqc-hash", optional = true }
+quantumshield-pqc-ml-kem = { version = "0.1.0", path = "../quantumshield-pqc-ml-kem", optional = true }
+quantumshield-pqc-ml-dsa = { version = "0.1.0", path = "../quantumshield-pqc-ml-dsa", optional = true }
+quantumshield-pqc-slh-dsa = { version = "0.1.0", path = "../quantumshield-pqc-slh-dsa", optional = true }
+quantumshield-pqc-fn-dsa-experimental = { version = "0.1.0", path = "../quantumshield-pqc-fn-dsa-experimental", optional = true }
+quantumshield-pqc-hqc-experimental = { version = "0.1.0", path = "../quantumshield-pqc-hqc-experimental", optional = true }
 
 [lints]
 workspace = true

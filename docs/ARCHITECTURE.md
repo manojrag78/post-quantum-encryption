@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-**QuantumShield** (`@quantumshield/pqc` on npm, `quantumshield-pqc` on crates.io) is a modular, Rust-powered Post-Quantum Cryptography (PQC) SDK implementing NIST-standardized cryptographic algorithms (FIPS 203, FIPS 204, FIPS 205) alongside vetted symmetric, hashing, and hybrid encryption primitives, with native bindings for Node.js, TypeScript, JavaScript, and Bun via NAPI-RS.
+**QuantumShield** (`quantumshield-crypto` on npm, `quantumshield-pqc` on crates.io) is a modular, Rust-powered Post-Quantum Cryptography (PQC) SDK implementing NIST-standardized cryptographic algorithms (FIPS 203, FIPS 204, FIPS 205) alongside vetted symmetric, hashing, and hybrid encryption primitives, with native bindings for Node.js, TypeScript, JavaScript, and Bun via NAPI-RS.
 
 All cryptographic operations execute exclusively inside the Rust core. JavaScript and TypeScript packages act strictly as typed, ergonomic wrappers over the native Node-API layer.
 
@@ -14,7 +14,7 @@ All cryptographic operations execute exclusively inside the Rust core. JavaScrip
 |   Node.js (ESM/CJS)  |  TypeScript  |  Bun  |  Native Rust        |
 +-------------------------------------------------------------------+
 |              JavaScript / TypeScript SDK Layer                    |
-|   @quantumshield/pqc/ml-kem | @quantumshield/pqc/ml-dsa | @quantumshield/pqc/slh-dsa | ...      |
+|   quantumshield-crypto/ml-kem | quantumshield-crypto/ml-dsa | quantumshield-crypto/slh-dsa | ...      |
 +-------------------------------------------------------------------+
 |              Native Binding Layer (NAPI-RS / PyO3)                 |
 |   bindings/node (Node-API v9) | bindings/python (PyO3 / abi3-py39)            |
@@ -58,7 +58,7 @@ quantumshield-pqc/
 │   ├── node/                                  # NAPI-RS Node.js & Bun native bridge
 │   ├── python/                                # PyO3 Python native bridge
 │   ├── go/                                    # Go cgo wrapper & C-ABI FFI bridge (bindings/go/ffi)
-│   ├── javascript/                            # @quantumshield/pqc ESM/JS entrypoints & native loader
+│   ├── javascript/                            # quantumshield-crypto ESM/JS entrypoints & native loader
 │   ├── typescript/                            # TypeScript types, wrappers & subpath exports
 │   └── bun/                                   # Bun compatibility layer & verification harness
 ├── tests/
@@ -78,7 +78,7 @@ quantumshield-pqc/
 ├── scripts/                         # Build, KAT fetch/verify, release scripts
 ├── .github/workflows/               # CI/CD pipelines
 ├── Cargo.toml                       # Cargo workspace definition
-├── package.json                     # npm workspace / @quantumshield/pqc root manifest
+├── package.json                     # npm workspace / quantumshield-crypto root manifest
 └── LICENSE                          # Dual MIT / Apache-2.0
 ```
 
@@ -124,16 +124,16 @@ Note: `experimental-fn-dsa` and `experimental-hqc` are **never** included in `de
 - Provides `async` (`AsyncTask`) methods for CPU-intensive operations (e.g., SLH-DSA signing, keygen) to avoid blocking the Node.js/Bun event loop, alongside synchronous variants where appropriate.
 - Feature-gated Rust modules ensure custom native builds only compile enabled algorithms.
 
-### Modular `@quantumshield/pqc` Subpath Exports
+### Modular `quantumshield-crypto` Subpath Exports
 `package.json` defines explicit `exports` for each domain:
-- `@quantumshield/pqc/ml-kem`
-- `@quantumshield/pqc/ml-dsa`
-- `@quantumshield/pqc/slh-dsa`
-- `@quantumshield/pqc/encryption`
-- `@quantumshield/pqc/hash`
-- `@quantumshield/pqc/symmetric`
+- `quantumshield-crypto/ml-kem`
+- `quantumshield-crypto/ml-dsa`
+- `quantumshield-crypto/slh-dsa`
+- `quantumshield-crypto/encryption`
+- `quantumshield-crypto/hash`
+- `quantumshield-crypto/symmetric`
 
-Each subpath resolves to an independent ESM entrypoint (`.mjs` + `.d.mts`) that lazily binds only its required native symbols from the platform-specific `@quantumshield/pqc-<platform>` optional dependency.
+Each subpath resolves to an independent ESM entrypoint (`.mjs` + `.d.mts`) that lazily binds only its required native symbols from the platform-specific `quantumshield-crypto-<platform>` optional dependency.
 
 ## 6. Bun Compatibility Strategy
 

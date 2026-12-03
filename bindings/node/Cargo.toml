@@ -34,7 +34,7 @@ full = [
 ]
 
 [dependencies]
-quantumshield-pqc = { path = "../../crates/quantumshield-pqc", default-features = false }
+quantumshield-pqc = { version = "0.1.0", path = "../../crates/quantumshield-pqc", default-features = false }
 napi = { workspace = true }
 napi-derive = { workspace = true }
 zeroize = { workspace = true }

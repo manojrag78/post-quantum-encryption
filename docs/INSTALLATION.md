@@ -3,7 +3,7 @@
 ## Node.js / TypeScript / JavaScript
 
 ```bash
-npm install @quantumshield/pqc
+npm install quantumshield-crypto
 ```
 
 Requires Node.js `>= 20.0.0`. Prebuilt native `.node` binaries are resolved automatically for Linux (x64, ARM64), macOS (Intel, Apple Silicon), and Windows (x64, ARM64).
@@ -11,7 +11,7 @@ Requires Node.js `>= 20.0.0`. Prebuilt native `.node` binaries are resolved auto
 ## Bun
 
 ```bash
-bun add @quantumshield/pqc
+bun add quantumshield-crypto
 ```
 
 ## Rust
