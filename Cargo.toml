@@ -22,7 +22,7 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.81"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/QuantumShield/pqc"
+repository = "https://github.com/manojrag78/post-quantum-encryption"
 authors = ["QuantumShield Security Engineering"]
 
 [workspace.lints.rust]

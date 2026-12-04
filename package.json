@@ -6,7 +6,7 @@
   "license": "MIT OR Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/QuantumShield/pqc.git"
+    "url": "git+https://github.com/manojrag78/post-quantum-encryption.git"
   },
   "engines": {
     "node": ">=20.0.0"
