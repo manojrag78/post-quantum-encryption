@@ -50,7 +50,7 @@ impl TryRng for QuantumShieldOsRng {
 
 impl TryCryptoRng for QuantumShieldOsRng {}
 
-/// Marker trait linking an `QuantumShield` ML-DSA parameter set to its `ml_dsa` parameter type.
+/// Marker trait linking a `QuantumShield` ML-DSA parameter set to its `ml_dsa` parameter type.
 pub trait MlDsaParameterSet: Send + Sync + 'static {
     /// Underlying `ml_dsa` parameter set.
     type Inner: MlDsaParams + Send + Sync;

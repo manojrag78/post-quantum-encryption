@@ -15,7 +15,7 @@ use zeroize::Zeroize;
 /// Maximum allowed FIPS 205 context string length in bytes.
 pub const MAX_CONTEXT_LEN: usize = 255;
 
-/// Marker trait linking an `QuantumShield` SLH-DSA parameter set to its `slh_dsa` parameter type.
+/// Marker trait linking a `QuantumShield` SLH-DSA parameter set to its `slh_dsa` parameter type.
 pub trait SlhDsaParameterSet: Send + Sync + 'static {
     /// Underlying `slh_dsa` parameter set.
     type Inner: ParameterSet + Send + Sync;

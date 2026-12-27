@@ -67,6 +67,62 @@ pub mod sha2_impl {
         Ok(SecretBytes::from_array(okm))
     }
 
+    /// Compute RFC 2104 HMAC-SHA256.
+    #[must_use]
+    pub fn hmac_sha256(key: &[u8], data: &[u8]) -> [u8; 32] {
+        const BLOCK_LEN: usize = 64;
+        let mut key_block = [0u8; BLOCK_LEN];
+        if key.len() > BLOCK_LEN {
+            let hashed = Sha256::digest(key);
+            key_block[..32].copy_from_slice(&hashed);
+        } else {
+            key_block[..key.len()].copy_from_slice(key);
+        }
+
+        let mut ipad = [0x36u8; BLOCK_LEN];
+        let mut opad = [0x5cu8; BLOCK_LEN];
+        for i in 0..BLOCK_LEN {
+            ipad[i] ^= key_block[i];
+            opad[i] ^= key_block[i];
+        }
+
+        let mut inner = Sha256::new();
+        inner.update(ipad);
+        inner.update(data);
+        let inner_digest = inner.finalize();
+
+        let mut outer = Sha256::new();
+        outer.update(opad);
+        outer.update(inner_digest);
+        let out: [u8; 32] = outer.finalize().into();
+
+        key_block.zeroize();
+        ipad.zeroize();
+        opad.zeroize();
+        out
+    }
+
+    /// Derive a 256-bit blind-index search key from `master_key` and `context`.
+    ///
+    /// # Errors
+    /// Returns [`Error::KdfFailure`] if HKDF expansion fails.
+    pub fn derive_blind_index_key(master_key: &[u8], context: &[u8]) -> Result<SecretBytes<32>> {
+        hkdf_sha256_fixed::<32>(Some(b"QuantumShield-BlindIndex-v1"), master_key, context)
+    }
+
+    /// Compute a keyed blind-index token for exact-match search on encrypted records.
+    ///
+    /// Length-prefixes `field` to prevent boundary collisions between `field` and `value`.
+    #[must_use]
+    pub fn blind_index(search_key: &[u8; 32], field: &[u8], value: &[u8]) -> [u8; 32] {
+        let field_len = u32::try_from(field.len()).unwrap_or(u32::MAX);
+        let mut input = Vec::with_capacity(4 + field.len() + value.len());
+        input.extend_from_slice(&field_len.to_be_bytes());
+        input.extend_from_slice(field);
+        input.extend_from_slice(value);
+        hmac_sha256(search_key, &input)
+    }
+
     /// Derive `out_len` secret bytes using HKDF-SHA384 (RFC 5869).
     ///
     /// # Errors
@@ -240,5 +296,19 @@ mod tests {
     fn shake128_empty() {
         let out = crate::shake128(b"", 16);
         assert_eq!(hex::encode(out), "7f9c2ba4e88f827d616045507605853e");
+    }
+
+    #[cfg(feature = "sha2")]
+    #[test]
+    fn blind_index_is_deterministic_and_domain_separated() {
+        let k1 = crate::derive_blind_index_key(b"master-secret", b"mailbox-1").unwrap();
+        let k2 = crate::derive_blind_index_key(b"master-secret", b"mailbox-2").unwrap();
+        assert_ne!(k1.expose_secret(), k2.expose_secret());
+
+        let t1 = crate::blind_index(k1.expose_secret(), b"from", b"alice@example.com");
+        let t2 = crate::blind_index(k1.expose_secret(), b"from", b"alice@example.com");
+        let t3 = crate::blind_index(k1.expose_secret(), b"to", b"alice@example.com");
+        assert_eq!(t1, t2);
+        assert_ne!(t1, t3);
     }
 }

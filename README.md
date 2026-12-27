@@ -23,6 +23,23 @@
 - [Security Policy](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)
 
+## Algorithm Selection & Usability Guide
+
+| Algorithm | Best Use Cases | Recommended Parameter Set | Notes |
+| --- | --- | --- | --- |
+| **ML-KEM** (FIPS 203) | Key exchange, TLS/session setup, hybrid encryption | `ML-KEM-768` (default), `ML-KEM-1024` (long-term) | Fast, compact keys and ciphertexts. |
+| **ML-DSA** (FIPS 204) | General-purpose signatures, API auth, code signing, email signing | `ML-DSA-65` (default), `ML-DSA-87` (Category 5) | Fast signing/verification; ~2.4–4.6 KB signatures. |
+| **SLH-DSA** (FIPS 205) | Root CAs, firmware/bootloader signing, long-term archival | `128s`/`192s` (small sigs), `128f`/`192f` (fast sign) | Hash-based conservative security; 7.8–49.8 KB signatures. |
+| **FN-DSA** *(experimental)* | Bandwidth-constrained signatures (IoT, DNSSEC) | `FN-DSA-512` / `FN-DSA-1024` | Smallest lattice signatures; draft standard. |
+| **HQC** *(experimental)* | Code-based KEM backup/diversity | `HQC-128` / `HQC-192` / `HQC-256` | Larger keys/ciphertexts; draft standard. |
+| **QSHD Hybrid** | Encrypting files, messages, and emails at rest or in transit | `ML-KEM-768` + `HKDF-SHA256` + `AES-256-GCM` / `ChaCha20-Poly1305` | Supports streaming (`encrypt_stream` / `decrypt_stream`) in 64 KiB authenticated chunks. |
+
+### Storing & Searching Encrypted Emails
+- **Single-storage encryption**: Store each email once as a `QSHD` envelope (`hybrid::encrypt` for bodies, `hybrid::encrypt_stream` for large attachments, or `hybrid::encrypt_multi` / `hybrid::decrypt_multi` for multiple recipients in one `QSHD` v2 envelope), using `key_id` to identify the recipient key and `aad` to bind headers (`Message-ID`, `From`, `To`, `Date`). Optionally sign with `ML-DSA-65` for sender authenticity.
+- **Zero-re-encryption key rotation**: Use `hybrid::rotate_multi_recipient` to rotate a recipient's `ML-KEM` key in a `QSHD` v2 envelope without re-encrypting the email body or attachments.
+- **Full-text search (recommended)**: Maintain a single local search index (e.g., SQLite FTS) encrypted with `QSHD` / `AES-256-GCM`, decrypt it in memory when unlocked, and fetch/decrypt only matching `QSHD` email blobs.
+- **Exact-match server search**: Use `hash::derive_blind_index_key` and `hash::blind_index` to compute domain-separated HMAC-SHA256 tokens for normalized fields (`From`, `To`, keywords) alongside the `QSHD` blob.
+
 ## License
 
 Dual-licensed under [MIT OR Apache-2.0](LICENSE).

@@ -849,4 +849,355 @@ mod tests {
         decrypt_stream(&sk, Cursor::new(&empty_enc), &mut empty_dec, b"file-aad").unwrap();
         assert_eq!(empty_dec, b"");
     }
+
+    #[test]
+    fn multi_recipient_encrypt_decrypt_and_key_rotation() {
+        let (pk1, sk1) = test_kem_pair(HybridKem::MlKem768);
+        let (pk2, sk2) = test_kem_pair(HybridKem::MlKem1024);
+        let (pk_new, sk_new) = test_kem_pair(HybridKem::MlKem768);
+        let (_pk_other, sk_other) = test_kem_pair(HybridKem::MlKem768);
+
+        let recipients = [
+            RecipientEntry {
+                public_key: &pk1,
+                key_id: Some(b"alice-2026"),
+            },
+            RecipientEntry {
+                public_key: &pk2,
+                key_id: Some(b"bob-2026"),
+            },
+        ];
+
+        let pt = b"Confidential email body for Alice and Bob";
+        let env = encrypt_multi(&recipients, pt, HybridAead::Aes256Gcm, b"email-aad").unwrap();
+
+        let (dec1, meta1) = decrypt_multi(&sk1, &env, b"email-aad").unwrap();
+        assert_eq!(dec1.expose_secret(), pt);
+        assert_eq!(meta1.version, PROTOCOL_VERSION_MULTI);
+        assert_eq!(meta1.key_id.as_deref(), Some(b"alice-2026".as_slice()));
+
+        let (dec2, meta2) = decrypt_multi(&sk2, &env, b"email-aad").unwrap();
+        assert_eq!(dec2.expose_secret(), pt);
+        assert_eq!(meta2.key_id.as_deref(), Some(b"bob-2026".as_slice()));
+
+        // Unrelated key must fail
+        assert!(decrypt_multi(&sk_other, &env, b"email-aad").is_err());
+
+        // Zero-re-encryption key rotation: rotate Alice's slot to pk_new
+        let rotated = rotate_multi_recipient(
+            &sk1,
+            &RecipientEntry {
+                public_key: &pk_new,
+                key_id: Some(b"alice-2027"),
+            },
+            &env,
+        )
+        .unwrap();
+
+        // New key decrypts; old Alice key no longer decrypts; Bob still decrypts
+        let (dec_new, meta_new) = decrypt_multi(&sk_new, &rotated, b"email-aad").unwrap();
+        assert_eq!(dec_new.expose_secret(), pt);
+        assert_eq!(meta_new.key_id.as_deref(), Some(b"alice-2027".as_slice()));
+        assert!(decrypt_multi(&sk1, &rotated, b"email-aad").is_err());
+
+        let (dec_bob, _) = decrypt_multi(&sk2, &rotated, b"email-aad").unwrap();
+        assert_eq!(dec_bob.expose_secret(), pt);
+    }
+}
+
+/// Multi-recipient hybrid envelope protocol version (`0x02`).
+pub const PROTOCOL_VERSION_MULTI: u8 = 0x02;
+
+/// Maximum number of recipients in a multi-recipient `QSHD` envelope.
+pub const MAX_RECIPIENTS: usize = 255;
+
+/// Recipient entry for multi-recipient hybrid encryption.
+#[derive(Debug, Clone, Copy)]
+pub struct RecipientEntry<'a> {
+    /// Recipient ML-KEM public key.
+    pub public_key: &'a RecipientPublicKey,
+    /// Optional key identifier stored in the recipient slot.
+    pub key_id: Option<&'a [u8]>,
+}
+
+struct WrappedSlot {
+    kem: HybridKem,
+    key_id: Option<Vec<u8>>,
+    kem_ct: Vec<u8>,
+    wrapped_cek: Vec<u8>,
+}
+
+fn derive_wrap_key(shared_secret: &[u8], kem_ct: &[u8]) -> Result<SecretBytes<32>> {
+    let mut info = Vec::with_capacity(28 + kem_ct.len());
+    info.extend_from_slice(b"QuantumShield-Hybrid-Wrap-v2");
+    info.extend_from_slice(kem_ct);
+    hash::hkdf_sha256_fixed::<32>(None, shared_secret, &info)
+}
+
+fn wrap_cek_for_recipient(
+    recipient: &RecipientEntry<'_>,
+    aead: HybridAead,
+    cek: &[u8; 32],
+) -> Result<WrappedSlot> {
+    if let Some(kid) = recipient.key_id {
+        if kid.len() > MAX_KEY_ID_LEN {
+            return Err(Error::InvalidInput("key_id exceeds maximum length"));
+        }
+    }
+    let (kem, kem_ct, ss) = recipient.public_key.encapsulate()?;
+    let wrap_key = derive_wrap_key(ss.expose_secret(), &kem_ct)?;
+    let zero_nonce = [0u8; 12];
+    let wrapped_cek = aead_encrypt(aead, wrap_key.expose_secret(), &zero_nonce, cek, &kem_ct)?;
+    Ok(WrappedSlot {
+        kem,
+        key_id: recipient.key_id.map(<[u8]>::to_vec),
+        kem_ct,
+        wrapped_cek,
+    })
+}
+
+fn unwrap_cek_from_slot(
+    secret_key: &RecipientSecretKey,
+    aead: HybridAead,
+    slot: &WrappedSlot,
+) -> Result<SecretBytes<32>> {
+    if secret_key.kem() != slot.kem {
+        return Err(Error::InvalidKey("recipient KEM mismatch"));
+    }
+    let ss = secret_key.decapsulate(&slot.kem_ct)?;
+    let wrap_key = derive_wrap_key(ss.expose_secret(), &slot.kem_ct)?;
+    let zero_nonce = [0u8; 12];
+    let cek_vec = aead_decrypt(
+        aead,
+        wrap_key.expose_secret(),
+        &zero_nonce,
+        &slot.wrapped_cek,
+        &slot.kem_ct,
+    )?;
+    let cek_arr: [u8; 32] = cek_vec
+        .expose_secret()
+        .try_into()
+        .map_err(|_| Error::AeadFailure)?;
+    Ok(SecretBytes::from_array(cek_arr))
+}
+
+fn encode_multi_header(
+    aead: HybridAead,
+    nonce: &[u8; 12],
+    slots: &[WrappedSlot],
+) -> Result<Vec<u8>> {
+    if slots.is_empty() || slots.len() > MAX_RECIPIENTS {
+        return Err(Error::InvalidInput("recipient count must be 1..=255"));
+    }
+    let mut out = Vec::new();
+    out.extend_from_slice(&MAGIC);
+    out.push(PROTOCOL_VERSION_MULTI);
+    out.push(aead as u8);
+    out.push(u8::try_from(slots.len()).map_err(|_| Error::InvalidInput("too many recipients"))?);
+    out.extend_from_slice(nonce);
+    for slot in slots {
+        out.push(slot.kem as u8);
+        let kid_len = slot.key_id.as_deref().map_or(0, <[u8]>::len);
+        out.extend_from_slice(
+            &u16::try_from(kid_len)
+                .map_err(|_| Error::InvalidInput("key_id exceeds u16"))?
+                .to_be_bytes(),
+        );
+        if let Some(kid) = &slot.key_id {
+            out.extend_from_slice(kid);
+        }
+        out.extend_from_slice(
+            &u16::try_from(slot.kem_ct.len())
+                .map_err(|_| Error::InvalidInput("kem_ct exceeds u16"))?
+                .to_be_bytes(),
+        );
+        out.extend_from_slice(&slot.kem_ct);
+        out.extend_from_slice(
+            &u16::try_from(slot.wrapped_cek.len())
+                .map_err(|_| Error::InvalidInput("wrapped_cek exceeds u16"))?
+                .to_be_bytes(),
+        );
+        out.extend_from_slice(&slot.wrapped_cek);
+    }
+    Ok(out)
+}
+
+fn parse_multi_header(envelope: &[u8]) -> Result<(HybridAead, [u8; 12], Vec<WrappedSlot>, usize)> {
+    // Minimum: MAGIC(4) + ver(1) + aead(1) + count(1) + nonce(12) = 19 bytes
+    if envelope.len() < 19 {
+        return Err(Error::InvalidCiphertext("multi-recipient envelope too short"));
+    }
+    if envelope[0..4] != MAGIC {
+        return Err(Error::InvalidCiphertext("invalid QSHD magic bytes"));
+    }
+    if envelope[4] != PROTOCOL_VERSION_MULTI {
+        return Err(Error::InvalidCiphertext("unexpected protocol version"));
+    }
+    let aead = HybridAead::from_u8(envelope[5])?;
+    let count = usize::from(envelope[6]);
+    if count == 0 {
+        return Err(Error::InvalidCiphertext("zero recipients in envelope"));
+    }
+    let mut nonce = [0u8; 12];
+    nonce.copy_from_slice(&envelope[7..19]);
+
+    let mut pos = 19;
+    let mut slots = Vec::with_capacity(count);
+    for _ in 0..count {
+        if pos + 3 > envelope.len() {
+            return Err(Error::InvalidCiphertext("truncated recipient slot"));
+        }
+        let kem = HybridKem::from_u8(envelope[pos])?;
+        let kid_len = usize::from(u16::from_be_bytes([envelope[pos + 1], envelope[pos + 2]]));
+        pos += 3;
+        if kid_len > MAX_KEY_ID_LEN || pos + kid_len + 2 > envelope.len() {
+            return Err(Error::InvalidCiphertext("invalid recipient key_id"));
+        }
+        let key_id = if kid_len > 0 {
+            Some(envelope[pos..pos + kid_len].to_vec())
+        } else {
+            None
+        };
+        pos += kid_len;
+
+        let kem_ct_len = usize::from(u16::from_be_bytes([envelope[pos], envelope[pos + 1]]));
+        pos += 2;
+        if kem_ct_len != kem.expected_ct_len() || pos + kem_ct_len + 2 > envelope.len() {
+            return Err(Error::InvalidCiphertext("invalid recipient kem_ct"));
+        }
+        let kem_ct = envelope[pos..pos + kem_ct_len].to_vec();
+        pos += kem_ct_len;
+
+        let wrapped_len = usize::from(u16::from_be_bytes([envelope[pos], envelope[pos + 1]]));
+        pos += 2;
+        if wrapped_len != 32 + AEAD_TAG_LEN || pos + wrapped_len > envelope.len() {
+            return Err(Error::InvalidCiphertext("invalid wrapped CEK length"));
+        }
+        let wrapped_cek = envelope[pos..pos + wrapped_len].to_vec();
+        pos += wrapped_len;
+
+        slots.push(WrappedSlot {
+            kem,
+            key_id,
+            kem_ct,
+            wrapped_cek,
+        });
+    }
+
+    Ok((aead, nonce, slots, pos))
+}
+
+/// Encrypt `plaintext` once for multiple recipients using a `QSHD` v2 envelope.
+///
+/// # Errors
+/// Returns an error if `recipients` is empty/too large, key encapsulation fails,
+/// or AEAD encryption fails.
+pub fn encrypt_multi(
+    recipients: &[RecipientEntry<'_>],
+    plaintext: &[u8],
+    aead: HybridAead,
+    aad: &[u8],
+) -> Result<Vec<u8>> {
+    let cek = rng::random_secret::<32>()?;
+    let nonce = rng::random_array::<12>()?;
+    let mut slots = Vec::with_capacity(recipients.len());
+    for r in recipients {
+        slots.push(wrap_cek_for_recipient(r, aead, cek.expose_secret())?);
+    }
+    let header = encode_multi_header(aead, &nonce, &slots)?;
+    let mut full_aad = Vec::with_capacity(18 + aad.len());
+    full_aad.extend_from_slice(&MAGIC);
+    full_aad.push(PROTOCOL_VERSION_MULTI);
+    full_aad.push(aead as u8);
+    full_aad.extend_from_slice(&nonce);
+    full_aad.extend_from_slice(aad);
+    let ct = aead_encrypt(aead, cek.expose_secret(), &nonce, plaintext, &full_aad)?;
+
+    let mut out = header;
+    out.extend_from_slice(&ct);
+    Ok(out)
+}
+
+/// Decrypt a multi-recipient `QSHD` v2 envelope using `secret_key`.
+///
+/// # Errors
+/// Returns an error if the envelope is malformed, no recipient slot matches `secret_key`,
+/// or AEAD authentication fails.
+pub fn decrypt_multi(
+    secret_key: &RecipientSecretKey,
+    envelope: &[u8],
+    aad: &[u8],
+) -> Result<(SecretVec, EnvelopeMetadata)> {
+    let (aead, nonce, slots, header_len) = parse_multi_header(envelope)?;
+    let ct = &envelope[header_len..];
+    let mut full_aad = Vec::with_capacity(18 + aad.len());
+    full_aad.extend_from_slice(&MAGIC);
+    full_aad.push(PROTOCOL_VERSION_MULTI);
+    full_aad.push(aead as u8);
+    full_aad.extend_from_slice(&nonce);
+    full_aad.extend_from_slice(aad);
+
+    for slot in &slots {
+        if slot.kem != secret_key.kem() {
+            continue;
+        }
+        if let Ok(cek) = unwrap_cek_from_slot(secret_key, aead, slot) {
+            if let Ok(pt) = aead_decrypt(aead, cek.expose_secret(), &nonce, ct, &full_aad) {
+                let meta = EnvelopeMetadata {
+                    version: PROTOCOL_VERSION_MULTI,
+                    kem: slot.kem,
+                    aead,
+                    chunked: false,
+                    key_id: slot.key_id.clone(),
+                };
+                return Ok((pt, meta));
+            }
+        }
+    }
+
+    Err(Error::AeadFailure)
+}
+
+/// Rotate a recipient's key in a multi-recipient `QSHD` v2 envelope without
+/// re-encrypting the payload.
+///
+/// Unwraps the Content Encryption Key (CEK) using `old_secret_key` and
+/// re-wraps it for `new_recipient`, preserving all other recipient slots and
+/// the payload ciphertext.
+///
+/// # Errors
+/// Returns an error if `old_secret_key` cannot unwrap any slot or `new_recipient`
+/// encapsulation fails.
+pub fn rotate_multi_recipient(
+    old_secret_key: &RecipientSecretKey,
+    new_recipient: &RecipientEntry<'_>,
+    envelope: &[u8],
+) -> Result<Vec<u8>> {
+    let (aead, nonce, mut slots, header_len) = parse_multi_header(envelope)?;
+    let payload_ct = &envelope[header_len..];
+
+    let mut rotated_idx = None;
+    let mut cek_opt = None;
+    for (idx, slot) in slots.iter().enumerate() {
+        if slot.kem == old_secret_key.kem() {
+            if let Ok(cek) = unwrap_cek_from_slot(old_secret_key, aead, slot) {
+                rotated_idx = Some(idx);
+                cek_opt = Some(cek);
+                break;
+            }
+        }
+    }
+
+    let (idx, cek) = match (rotated_idx, cek_opt) {
+        (Some(i), Some(c)) => (i, c),
+        _ => return Err(Error::AeadFailure),
+    };
+
+    slots[idx] = wrap_cek_for_recipient(new_recipient, aead, cek.expose_secret())?;
+    let new_header = encode_multi_header(aead, &nonce, &slots)?;
+
+    let mut out = Vec::with_capacity(new_header.len() + payload_ct.len());
+    out.extend_from_slice(&new_header);
+    out.extend_from_slice(payload_ct);
+    Ok(out)
 }

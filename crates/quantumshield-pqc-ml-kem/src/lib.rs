@@ -25,7 +25,7 @@ pub const SHARED_SECRET_LEN: usize = 32;
 /// Shared secret established by ML-KEM encapsulation/decapsulation.
 pub type SharedSecret = SecretBytes<SHARED_SECRET_LEN>;
 
-/// Internal bridge trait connecting an `QuantumShield` ML-KEM parameter set to `ml_kem`.
+/// Internal bridge trait connecting a `QuantumShield` ML-KEM parameter set to `ml_kem`.
 pub trait MlKemParameterSet: Send + Sync + 'static {
     /// Canonical algorithm identifier.
     const ALGORITHM: KemAlgorithm;

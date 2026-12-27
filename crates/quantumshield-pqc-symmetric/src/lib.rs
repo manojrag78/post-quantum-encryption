@@ -2,7 +2,7 @@
 //!
 //! Supports AES-256-GCM (`aes-gcm` feature) and ChaCha20-Poly1305
 //! (`chacha20-poly1305` feature). Hybrid envelope formatting is implemented in
-//! Milestone 6.
+//! `quantumshield_pqc::hybrid`.
 
 pub use quantumshield_pqc_core::{Error, Result};
 
