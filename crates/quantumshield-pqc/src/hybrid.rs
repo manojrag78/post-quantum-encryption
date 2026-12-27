@@ -1191,9 +1191,8 @@ pub fn rotate_multi_recipient(
         }
     }
 
-    let (idx, cek) = match (rotated_idx, cek_opt) {
-        (Some(i), Some(c)) => (i, c),
-        _ => return Err(Error::AeadFailure),
+    let (Some(idx), Some(cek)) = (rotated_idx, cek_opt) else {
+        return Err(Error::AeadFailure);
     };
 
     slots[idx] = wrap_cek_for_recipient(new_recipient, aead, cek.expose_secret())?;
