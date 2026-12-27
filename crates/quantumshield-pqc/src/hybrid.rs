@@ -747,164 +747,6 @@ fn read_full_or_eof<R: Read>(reader: &mut R, buf: &mut [u8]) -> Result<usize> {
     Ok(total)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::io::Cursor;
-
-    fn test_kem_pair(kem: HybridKem) -> (RecipientPublicKey, RecipientSecretKey) {
-        match kem {
-            HybridKem::MlKem512 => {
-                let (pk, sk) = ml_kem::generate_keypair::<MlKem512>().unwrap();
-                (
-                    RecipientPublicKey::MlKem512(pk),
-                    RecipientSecretKey::MlKem512(sk),
-                )
-            }
-            HybridKem::MlKem768 => {
-                let (pk, sk) = ml_kem::generate_keypair::<MlKem768>().unwrap();
-                (
-                    RecipientPublicKey::MlKem768(pk),
-                    RecipientSecretKey::MlKem768(sk),
-                )
-            }
-            HybridKem::MlKem1024 => {
-                let (pk, sk) = ml_kem::generate_keypair::<MlKem1024>().unwrap();
-                (
-                    RecipientPublicKey::MlKem1024(pk),
-                    RecipientSecretKey::MlKem1024(sk),
-                )
-            }
-        }
-    }
-
-    #[test]
-    fn single_shot_roundtrip_and_downgrade_prevention() {
-        for kem in [
-            HybridKem::MlKem512,
-            HybridKem::MlKem768,
-            HybridKem::MlKem1024,
-        ] {
-            for aead in [HybridAead::Aes256Gcm, HybridAead::ChaCha20Poly1305] {
-                let (pk, sk) = test_kem_pair(kem);
-                let opts = EncryptOptions {
-                    aead,
-                    key_id: Some(b"key-2026-01"),
-                    aad: b"application-context",
-                };
-                let pt = b"QuantumShield hybrid payload";
-                let mut env = encrypt(&pk, pt, &opts).unwrap();
-                let (dec, meta) = decrypt(&sk, &env, b"application-context").unwrap();
-                assert_eq!(dec.expose_secret(), pt);
-                assert_eq!(meta.kem, kem);
-                assert_eq!(meta.aead, aead);
-                assert!(!meta.chunked);
-                assert_eq!(meta.key_id.as_deref(), Some(b"key-2026-01".as_slice()));
-
-                // Wrong user AAD must fail
-                assert!(decrypt(&sk, &env, b"wrong-aad").is_err());
-
-                // Algorithm downgrade / header tampering must fail
-                env[6] ^= 0x03; // swap AEAD ID
-                assert!(decrypt(&sk, &env, b"application-context").is_err());
-            }
-        }
-    }
-
-    #[test]
-    fn chunked_stream_roundtrip_truncation_and_reorder_detection() {
-        let (pk, sk) = test_kem_pair(HybridKem::MlKem768);
-        let opts = EncryptOptions {
-            aead: HybridAead::ChaCha20Poly1305,
-            key_id: Some(b"stream-key"),
-            aad: b"file-aad",
-        };
-
-        // 250 bytes across 64-byte chunks -> 4 chunks
-        let plaintext: Vec<u8> = (0u8..=249).collect();
-        let mut encrypted = Vec::new();
-        encrypt_stream(&pk, Cursor::new(&plaintext), &mut encrypted, 64, &opts).unwrap();
-
-        let mut decrypted = Vec::new();
-        let meta =
-            decrypt_stream(&sk, Cursor::new(&encrypted), &mut decrypted, b"file-aad").unwrap();
-        assert_eq!(decrypted, plaintext);
-        assert!(meta.chunked);
-
-        // Truncated stream must fail
-        let truncated = &encrypted[..encrypted.len() - 20];
-        let mut out = Vec::new();
-        assert!(decrypt_stream(&sk, Cursor::new(truncated), &mut out, b"file-aad").is_err());
-
-        // Trailing bytes after final chunk must fail
-        let mut with_trailing = encrypted.clone();
-        with_trailing.push(0x00);
-        let mut out2 = Vec::new();
-        assert!(decrypt_stream(&sk, Cursor::new(&with_trailing), &mut out2, b"file-aad").is_err());
-
-        // Empty plaintext stream still succeeds cleanly
-        let mut empty_enc = Vec::new();
-        encrypt_stream(&pk, Cursor::new(b""), &mut empty_enc, 64, &opts).unwrap();
-        let mut empty_dec = Vec::new();
-        decrypt_stream(&sk, Cursor::new(&empty_enc), &mut empty_dec, b"file-aad").unwrap();
-        assert_eq!(empty_dec, b"");
-    }
-
-    #[test]
-    fn multi_recipient_encrypt_decrypt_and_key_rotation() {
-        let (pk1, sk1) = test_kem_pair(HybridKem::MlKem768);
-        let (pk2, sk2) = test_kem_pair(HybridKem::MlKem1024);
-        let (pk_new, sk_new) = test_kem_pair(HybridKem::MlKem768);
-        let (_pk_other, sk_other) = test_kem_pair(HybridKem::MlKem768);
-
-        let recipients = [
-            RecipientEntry {
-                public_key: &pk1,
-                key_id: Some(b"alice-2026"),
-            },
-            RecipientEntry {
-                public_key: &pk2,
-                key_id: Some(b"bob-2026"),
-            },
-        ];
-
-        let pt = b"Confidential email body for Alice and Bob";
-        let env = encrypt_multi(&recipients, pt, HybridAead::Aes256Gcm, b"email-aad").unwrap();
-
-        let (dec1, meta1) = decrypt_multi(&sk1, &env, b"email-aad").unwrap();
-        assert_eq!(dec1.expose_secret(), pt);
-        assert_eq!(meta1.version, PROTOCOL_VERSION_MULTI);
-        assert_eq!(meta1.key_id.as_deref(), Some(b"alice-2026".as_slice()));
-
-        let (dec2, meta2) = decrypt_multi(&sk2, &env, b"email-aad").unwrap();
-        assert_eq!(dec2.expose_secret(), pt);
-        assert_eq!(meta2.key_id.as_deref(), Some(b"bob-2026".as_slice()));
-
-        // Unrelated key must fail
-        assert!(decrypt_multi(&sk_other, &env, b"email-aad").is_err());
-
-        // Zero-re-encryption key rotation: rotate Alice's slot to pk_new
-        let rotated = rotate_multi_recipient(
-            &sk1,
-            &RecipientEntry {
-                public_key: &pk_new,
-                key_id: Some(b"alice-2027"),
-            },
-            &env,
-        )
-        .unwrap();
-
-        // New key decrypts; old Alice key no longer decrypts; Bob still decrypts
-        let (dec_new, meta_new) = decrypt_multi(&sk_new, &rotated, b"email-aad").unwrap();
-        assert_eq!(dec_new.expose_secret(), pt);
-        assert_eq!(meta_new.key_id.as_deref(), Some(b"alice-2027".as_slice()));
-        assert!(decrypt_multi(&sk1, &rotated, b"email-aad").is_err());
-
-        let (dec_bob, _) = decrypt_multi(&sk2, &rotated, b"email-aad").unwrap();
-        assert_eq!(dec_bob.expose_secret(), pt);
-    }
-}
-
 /// Multi-recipient hybrid envelope protocol version (`0x02`).
 pub const PROTOCOL_VERSION_MULTI: u8 = 0x02;
 
@@ -1202,4 +1044,162 @@ pub fn rotate_multi_recipient(
     out.extend_from_slice(&new_header);
     out.extend_from_slice(payload_ct);
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    fn test_kem_pair(kem: HybridKem) -> (RecipientPublicKey, RecipientSecretKey) {
+        match kem {
+            HybridKem::MlKem512 => {
+                let (pk, sk) = ml_kem::generate_keypair::<MlKem512>().unwrap();
+                (
+                    RecipientPublicKey::MlKem512(pk),
+                    RecipientSecretKey::MlKem512(sk),
+                )
+            }
+            HybridKem::MlKem768 => {
+                let (pk, sk) = ml_kem::generate_keypair::<MlKem768>().unwrap();
+                (
+                    RecipientPublicKey::MlKem768(pk),
+                    RecipientSecretKey::MlKem768(sk),
+                )
+            }
+            HybridKem::MlKem1024 => {
+                let (pk, sk) = ml_kem::generate_keypair::<MlKem1024>().unwrap();
+                (
+                    RecipientPublicKey::MlKem1024(pk),
+                    RecipientSecretKey::MlKem1024(sk),
+                )
+            }
+        }
+    }
+
+    #[test]
+    fn single_shot_roundtrip_and_downgrade_prevention() {
+        for kem in [
+            HybridKem::MlKem512,
+            HybridKem::MlKem768,
+            HybridKem::MlKem1024,
+        ] {
+            for aead in [HybridAead::Aes256Gcm, HybridAead::ChaCha20Poly1305] {
+                let (pk, sk) = test_kem_pair(kem);
+                let opts = EncryptOptions {
+                    aead,
+                    key_id: Some(b"key-2026-01"),
+                    aad: b"application-context",
+                };
+                let pt = b"QuantumShield hybrid payload";
+                let mut env = encrypt(&pk, pt, &opts).unwrap();
+                let (dec, meta) = decrypt(&sk, &env, b"application-context").unwrap();
+                assert_eq!(dec.expose_secret(), pt);
+                assert_eq!(meta.kem, kem);
+                assert_eq!(meta.aead, aead);
+                assert!(!meta.chunked);
+                assert_eq!(meta.key_id.as_deref(), Some(b"key-2026-01".as_slice()));
+
+                // Wrong user AAD must fail
+                assert!(decrypt(&sk, &env, b"wrong-aad").is_err());
+
+                // Algorithm downgrade / header tampering must fail
+                env[6] ^= 0x03; // swap AEAD ID
+                assert!(decrypt(&sk, &env, b"application-context").is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn chunked_stream_roundtrip_truncation_and_reorder_detection() {
+        let (pk, sk) = test_kem_pair(HybridKem::MlKem768);
+        let opts = EncryptOptions {
+            aead: HybridAead::ChaCha20Poly1305,
+            key_id: Some(b"stream-key"),
+            aad: b"file-aad",
+        };
+
+        // 250 bytes across 64-byte chunks -> 4 chunks
+        let plaintext: Vec<u8> = (0u8..=249).collect();
+        let mut encrypted = Vec::new();
+        encrypt_stream(&pk, Cursor::new(&plaintext), &mut encrypted, 64, &opts).unwrap();
+
+        let mut decrypted = Vec::new();
+        let meta =
+            decrypt_stream(&sk, Cursor::new(&encrypted), &mut decrypted, b"file-aad").unwrap();
+        assert_eq!(decrypted, plaintext);
+        assert!(meta.chunked);
+
+        // Truncated stream must fail
+        let truncated = &encrypted[..encrypted.len() - 20];
+        let mut out = Vec::new();
+        assert!(decrypt_stream(&sk, Cursor::new(truncated), &mut out, b"file-aad").is_err());
+
+        // Trailing bytes after final chunk must fail
+        let mut with_trailing = encrypted.clone();
+        with_trailing.push(0x00);
+        let mut out2 = Vec::new();
+        assert!(decrypt_stream(&sk, Cursor::new(&with_trailing), &mut out2, b"file-aad").is_err());
+
+        // Empty plaintext stream still succeeds cleanly
+        let mut empty_enc = Vec::new();
+        encrypt_stream(&pk, Cursor::new(b""), &mut empty_enc, 64, &opts).unwrap();
+        let mut empty_dec = Vec::new();
+        decrypt_stream(&sk, Cursor::new(&empty_enc), &mut empty_dec, b"file-aad").unwrap();
+        assert_eq!(empty_dec, b"");
+    }
+
+    #[test]
+    fn multi_recipient_encrypt_decrypt_and_key_rotation() {
+        let (pk1, sk1) = test_kem_pair(HybridKem::MlKem768);
+        let (pk2, sk2) = test_kem_pair(HybridKem::MlKem1024);
+        let (pk_new, sk_new) = test_kem_pair(HybridKem::MlKem768);
+        let (_pk_other, sk_other) = test_kem_pair(HybridKem::MlKem768);
+
+        let recipients = [
+            RecipientEntry {
+                public_key: &pk1,
+                key_id: Some(b"alice-2026"),
+            },
+            RecipientEntry {
+                public_key: &pk2,
+                key_id: Some(b"bob-2026"),
+            },
+        ];
+
+        let pt = b"Confidential email body for Alice and Bob";
+        let env = encrypt_multi(&recipients, pt, HybridAead::Aes256Gcm, b"email-aad").unwrap();
+
+        let (dec1, meta1) = decrypt_multi(&sk1, &env, b"email-aad").unwrap();
+        assert_eq!(dec1.expose_secret(), pt);
+        assert_eq!(meta1.version, PROTOCOL_VERSION_MULTI);
+        assert_eq!(meta1.key_id.as_deref(), Some(b"alice-2026".as_slice()));
+
+        let (dec2, meta2) = decrypt_multi(&sk2, &env, b"email-aad").unwrap();
+        assert_eq!(dec2.expose_secret(), pt);
+        assert_eq!(meta2.key_id.as_deref(), Some(b"bob-2026".as_slice()));
+
+        // Unrelated key must fail
+        assert!(decrypt_multi(&sk_other, &env, b"email-aad").is_err());
+
+        // Zero-re-encryption key rotation: rotate Alice's slot to pk_new
+        let rotated = rotate_multi_recipient(
+            &sk1,
+            &RecipientEntry {
+                public_key: &pk_new,
+                key_id: Some(b"alice-2027"),
+            },
+            &env,
+        )
+        .unwrap();
+
+        // New key decrypts; old Alice key no longer decrypts; Bob still decrypts
+        let (dec_new, meta_new) = decrypt_multi(&sk_new, &rotated, b"email-aad").unwrap();
+        assert_eq!(dec_new.expose_secret(), pt);
+        assert_eq!(meta_new.key_id.as_deref(), Some(b"alice-2027".as_slice()));
+        assert!(decrypt_multi(&sk1, &rotated, b"email-aad").is_err());
+
+        let (dec_bob, _) = decrypt_multi(&sk2, &rotated, b"email-aad").unwrap();
+        assert_eq!(dec_bob.expose_secret(), pt);
+    }
 }
