@@ -1,6 +1,6 @@
 {
   "name": "quantumshield-crypto",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "High-performance, modular, Rust-powered Post-Quantum Cryptography SDK for Node.js, TypeScript, JavaScript, and Bun.",
   "type": "module",
   "license": "MIT OR Apache-2.0",
