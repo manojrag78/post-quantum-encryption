@@ -944,7 +944,8 @@ fn wrap_cek_for_recipient(
             return Err(Error::InvalidInput("key_id exceeds maximum length"));
         }
     }
-    let (kem, kem_ct, ss) = recipient.public_key.encapsulate()?;
+    let kem = recipient.public_key.kem();
+    let (kem_ct, ss) = recipient.public_key.encapsulate()?;
     let wrap_key = derive_wrap_key(ss.expose_secret(), &kem_ct)?;
     let zero_nonce = [0u8; 12];
     let wrapped_cek = aead_encrypt(aead, wrap_key.expose_secret(), &zero_nonce, cek, &kem_ct)?;
@@ -1098,7 +1099,7 @@ pub fn encrypt_multi(
     recipients: &[RecipientEntry<'_>],
     plaintext: &[u8],
     aead: HybridAead,
-    aad: &[u8],
+    associated_data: &[u8],
 ) -> Result<Vec<u8>> {
     let cek = rng::random_secret::<32>()?;
     let nonce = rng::random_array::<12>()?;
@@ -1107,12 +1108,12 @@ pub fn encrypt_multi(
         slots.push(wrap_cek_for_recipient(r, aead, cek.expose_secret())?);
     }
     let header = encode_multi_header(aead, &nonce, &slots)?;
-    let mut full_aad = Vec::with_capacity(18 + aad.len());
+    let mut full_aad = Vec::with_capacity(18 + associated_data.len());
     full_aad.extend_from_slice(&MAGIC);
     full_aad.push(PROTOCOL_VERSION_MULTI);
     full_aad.push(aead as u8);
     full_aad.extend_from_slice(&nonce);
-    full_aad.extend_from_slice(aad);
+    full_aad.extend_from_slice(associated_data);
     let ct = aead_encrypt(aead, cek.expose_secret(), &nonce, plaintext, &full_aad)?;
 
     let mut out = header;
@@ -1128,16 +1129,16 @@ pub fn encrypt_multi(
 pub fn decrypt_multi(
     secret_key: &RecipientSecretKey,
     envelope: &[u8],
-    aad: &[u8],
+    associated_data: &[u8],
 ) -> Result<(SecretVec, EnvelopeMetadata)> {
     let (aead, nonce, slots, header_len) = parse_multi_header(envelope)?;
     let ct = &envelope[header_len..];
-    let mut full_aad = Vec::with_capacity(18 + aad.len());
+    let mut full_aad = Vec::with_capacity(18 + associated_data.len());
     full_aad.extend_from_slice(&MAGIC);
     full_aad.push(PROTOCOL_VERSION_MULTI);
     full_aad.push(aead as u8);
     full_aad.extend_from_slice(&nonce);
-    full_aad.extend_from_slice(aad);
+    full_aad.extend_from_slice(associated_data);
 
     for slot in &slots {
         if slot.kem != secret_key.kem() {
