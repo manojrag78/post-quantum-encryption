@@ -1025,7 +1025,9 @@ fn encode_multi_header(
 fn parse_multi_header(envelope: &[u8]) -> Result<(HybridAead, [u8; 12], Vec<WrappedSlot>, usize)> {
     // Minimum: MAGIC(4) + ver(1) + aead(1) + count(1) + nonce(12) = 19 bytes
     if envelope.len() < 19 {
-        return Err(Error::InvalidCiphertext("multi-recipient envelope too short"));
+        return Err(Error::InvalidCiphertext(
+            "multi-recipient envelope too short",
+        ));
     }
     if envelope[0..4] != MAGIC {
         return Err(Error::InvalidCiphertext("invalid QSHD magic bytes"));
